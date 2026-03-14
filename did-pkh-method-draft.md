@@ -212,6 +212,81 @@ intended for local-only usage.
 No deletion possible. `did:pkh` DID Documents, like [`did:key`] documents,
 are intended for local-only usage.
 
+## Cross-Chain Identity Linking via `alsoKnownAs`
+
+Since `did:pkh` is generative and read-only, it cannot store state. However, the
+DID Document MAY include an `alsoKnownAs` property populated during resolution
+when the resolver has access to a companion registry or the linked DID method's
+resolution.
+
+### Motivation
+
+A `did:pkh` wraps a raw blockchain address — but users often control richer
+identities on the same chain (e.g., `did:ens:alice.eth` on Ethereum,
+`did:sns:alice.sol` on Solana). Linking these enables verifiers to discover the
+holder's full capabilities (services, additional keys, selective disclosure
+support) from a minimal `did:pkh` starting point.
+
+### Resolution with `alsoKnownAs` discovery
+
+When resolving a `did:pkh`, an implementation MAY extend the generated DID
+Document with `alsoKnownAs` entries discovered through:
+
+1. **Reverse lookup on name services.** For `did:pkh:eip155:1:0xABC...`, query
+   ENS for any `.eth` name owned by `0xABC...`. If found, include
+   `did:ens:alice.eth` in `alsoKnownAs`. For `did:pkh:solana:...:CKg5d12J...`,
+   query SNS for any `.sol` domain owned by that public key.
+
+2. **Companion registry.** An off-chain registry (e.g., a well-known URL or
+   DIDComm service) where `did:pkh` holders have pre-registered their linked
+   DIDs. The resolver queries this registry during resolution.
+
+3. **Verifier-provided hints.** The `resolutionOptions` parameter MAY include
+   an `alsoKnownAs` hint that the resolver uses to perform a bidirectional
+   verification check.
+
+### Bidirectional verification
+
+An `alsoKnownAs` claim is only trusted if **both sides** reference each other:
+
+1. `did:pkh:solana:...:CKg5d12J...` lists `alsoKnownAs: ["did:sns:alice.sol"]`
+2. `did:sns:alice.sol` lists `alsoKnownAs: ["did:pkh:solana:...:CKg5d12J..."]`
+
+If only one side declares the link, the claim SHOULD be treated as unverified
+metadata, not an identity assertion.
+
+### Example: Linked DID Document
+
+```json
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    { ... did:pkh context ... }
+  ],
+  "id": "did:pkh:solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ:CKg5d12Jhpej1JqtmxLJgaFqqeYjxgPqToJ4LBdvG9Ev",
+  "alsoKnownAs": [
+    "did:sns:alice.sol"
+  ],
+  "verificationMethod": [{
+    "id": "did:pkh:solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ:CKg5d12Jhpej1JqtmxLJgaFqqeYjxgPqToJ4LBdvG9Ev#blockchainAccountId",
+    "type": "Ed25519VerificationKey2018",
+    "controller": "did:pkh:solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ:CKg5d12Jhpej1JqtmxLJgaFqqeYjxgPqToJ4LBdvG9Ev",
+    "blockchainAccountId": "CKg5d12Jhpej1JqtmxLJgaFqqeYjxgPqToJ4LBdvG9Ev@solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ"
+  }],
+  "authentication": ["did:pkh:solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ:CKg5d12Jhpej1JqtmxLJgaFqqeYjxgPqToJ4LBdvG9Ev#blockchainAccountId"],
+  "assertionMethod": ["did:pkh:solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ:CKg5d12Jhpej1JqtmxLJgaFqqeYjxgPqToJ4LBdvG9Ev#blockchainAccountId"]
+}
+```
+
+### Upgrade path
+
+This complements the existing "Combination with other DID methods" section. The
+`alsoKnownAs` property provides a **runtime discovery** mechanism for the upgrade
+paths already described: a verifier encountering a `did:pkh` can follow the
+`alsoKnownAs` link to discover the holder's richer DID (with services, key
+rotation, selective disclosure) without the holder needing to pre-register on
+another method.
+
 ## Security & Privacy Considerations (non-normative)
 
 There are a number of security and privacy considerations that implementers 
