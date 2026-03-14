@@ -235,12 +235,51 @@ where all supported dids are assumed to be capable of deactivation.
 
 ### Key Derivation Lacks Proof
 
-Some implementations might utlize a key derivation function, e.g., when 
-converting from an ed25519 public key to a Curve25519 ECDH key, used in the 
+Some implementations might utlize a key derivation function, e.g., when
+converting from an ed25519 public key to a Curve25519 ECDH key, used in the
 keyAgreement verification method (in did-key, and perhaps in future CAIP-based
-pkh implementations). It is expected that this is a relatively safe operation, 
-but implementers might consider that there exists no mathematical proof that 
+pkh implementations). It is expected that this is a relatively safe operation,
+but implementers might consider that there exists no mathematical proof that
 confirms this assumption.
+
+### Credential Privacy and Selective Disclosure
+
+Since `did:pkh` identifiers are derived from public blockchain addresses, they
+are inherently correlatable — the same address is visible on-chain and used as
+the DID. This makes credential privacy particularly important.
+
+Credentials issued to `did:pkh` holders SHOULD use
+[SD-JWT](https://datatracker.ietf.org/doc/html/rfc9449) (Selective Disclosure
+for JWTs) to minimize data exposure during presentation:
+
+1. **Issuance:** The issuer creates an SD-JWT credential with per-claim salts
+   and hashes, bound to the `did:pkh` holder's key via Key Binding.
+2. **Storage:** The holder stores the full SD-JWT off-chain (wallet, device).
+   No credential data is stored on-chain.
+3. **Presentation:** The holder discloses only the claims required by the
+   verifier's presentation definition. For example, proving `age >= 18`
+   without revealing date of birth or name.
+4. **Verification:** The verifier resolves the `did:pkh`, retrieves the
+   holder's public key from the DID Document, and verifies the SD-JWT
+   signature and Key Binding proof.
+
+**Key Binding algorithms by network:**
+
+| Network | Key Binding Algorithm |
+|---|---|
+| Ethereum, Polygon, Celo, Bitcoin, Dogecoin | `ES256K` (secp256k1) |
+| Solana | `EdDSA` (Ed25519) |
+| Tezos (tz1) | `EdDSA` (Ed25519) |
+
+Key Binding prevents credential replay — a stolen SD-JWT cannot be presented
+by an attacker who does not control the holder's private key.
+
+**Correlation mitigation:** Since `did:pkh` maps 1:1 to a blockchain address
+and cannot be rotated or aliased, holders concerned about cross-verifier
+correlation SHOULD use the `alsoKnownAs` link to a DID method that supports
+pairwise identifiers (e.g., ENS subdomains via `did:ens`, or `did:peer` for
+ephemeral sessions). The `did:pkh` remains the cryptographic anchor; the
+pairwise DID is what gets shared with verifiers.
 
 ## Ref Impl
 
