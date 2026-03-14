@@ -7,7 +7,7 @@
         "@id": "https://w3id.org/security#publicKeyJwk",
         "@type": "@json"
       },
-      "Ed25519VerificationKey2018": "https://w3id.org/security#Ed25519VerificationKey2018",
+      "Ed25519VerificationKey2020": "https://w3id.org/security#Ed25519VerificationKey2020",
       "SolanaMethod2021": "https://w3id.org/security#SolanaMethod2021"
     }
   ],
@@ -15,7 +15,7 @@
   "verificationMethod": [
     {
       "id": "did:pkh:solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ:CKg5d12Jhpej1JqtmxLJgaFqqeYjxgPqToJ4LBdvG9Ev#controller",
-      "type": "Ed25519VerificationKey2018",
+      "type": "Ed25519VerificationKey2020",
       "controller": "did:pkh:solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ:CKg5d12Jhpej1JqtmxLJgaFqqeYjxgPqToJ4LBdvG9Ev",
       "blockchainAccountId": "solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ:CKg5d12Jhpej1JqtmxLJgaFqqeYjxgPqToJ4LBdvG9Ev",
       "publicKeyJwk": {
